@@ -13,7 +13,23 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 export function createApp() {
   const app = express();
 
-  app.use(cors());
+  // Allow configured FRONTEND_URL(s) in production, or all origins during local dev
+  const allowedOrigins = process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
+    : null;
+
+  app.use(
+    cors({
+      origin: allowedOrigins
+        ? (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin)) {
+              return callback(null, true);
+            }
+            return callback(new Error(`CORS blocked for origin: ${origin}`));
+          }
+        : true,
+    })
+  );
   app.use(express.json());
 
   app.get('/api/health', (req, res) => {

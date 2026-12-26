@@ -103,3 +103,19 @@ Tests run against an isolated database (`military_asset_management_test`) and au
 1. A user submits a transfer request (`POST /api/transfers`). The backend checks the source stock isn't exceeded and saves the transfer with `status: "pending"`. **No stock moves yet.**
 2. Only an **Admin** or the **source base's Base Commander** can call `PATCH /api/transfers/:id/approve` or `reject`. If a destination base commander tries, the backend returns `403 Forbidden`.
 3. On approval, MongoDB atomically decrements the source asset only if `quantity >= transfer.quantity` (preventing negative stock even if two people click Approve at the exact same moment), increments (or creates) the matching SKU at the destination base, marks the transfer `approved`, and writes two `stock_history` entries (`transfer_out` and `transfer_in`).
+
+## Free Deployment Guide (MongoDB Atlas + Render + Vercel)
+1. **Database — MongoDB Atlas (free tier)**
+   - Create a free M0 cluster, add a database user, allow network access (`0.0.0.0/0` for Render free tier), and copy the connection string (`MONGO_URI`).
+   - Seed the cloud database once from your PC:
+     ```powershell
+     cd backend
+     $env:MONGO_URI="YOUR_ATLAS_CONNECTION_STRING"; npm run seed
+     ```
+2. **Backend — Render** (`render.yaml` is included)
+   - Push this repo to GitHub, sign in at https://render.com, click **New → Blueprint** (or **New → Web Service** with Root Directory `backend`, Build `npm install`, Start `npm start`).
+   - Set env vars: `MONGO_URI`, `JWT_SECRET` (auto-generated in Blueprint), `JWT_EXPIRES_IN=1d`, and `FRONTEND_URL` (your Vercel URL once created).
+3. **Frontend — Vercel** (`frontend/vercel.json` is included for React Router)
+   - Sign in at https://vercel.com, import this GitHub repo, set **Root Directory** to `frontend`.
+   - Set env var: `VITE_API_URL=https://<your-render-service>.onrender.com/api`.
+   - Deploy, then paste the Vercel URL into Render's `FRONTEND_URL` env var and redeploy backend.

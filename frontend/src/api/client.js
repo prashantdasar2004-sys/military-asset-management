@@ -1,4 +1,5 @@
-const API_BASE = '/api';
+// Uses VITE_API_URL in production (e.g. Render URL + /api), falls back to Vite proxy '/api' locally
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 // Helper to call backend APIs and automatically include the saved JWT token
 export async function apiFetch(path, options = {}) {
